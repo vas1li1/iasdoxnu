@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Katune Runner</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        body {
+            background-color: #0b0f19;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            width: 100vw;
+            overflow: hidden;
+            color: #ffffff;
+            touch-action: manipulation;
+        }
+
+        .game-wrapper {
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .game-container {
+            position: relative;
+            width: 800px;
+            height: 400px;
+            background: url('xd.png') no-repeat center center;
+            background-size: cover;
+            overflow: hidden;
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.8);
+            border: 2px solid rgba(255, 255, 255, 0.15);
+            border-radius: 12px;
+            flex-shrink: 0;
+        }
+
+        /* Персонаж */
+        #player {
+            position: absolute;
+            bottom: 30px;
+            left: 60px;
+            width: 100px;
+            height: 120px;
+            background: url('dino_1.png') no-repeat center center;
+            background-size: contain;
+            z-index: 5;
+            filter: drop-shadow(0 4px 6px rgba(0,0,0,0.3));
+        }
+
+        /* Кактусы */
+        .cactus {
+            position: absolute;
+            bottom: 30px;
+            width: 75px;
+            height: 100px;
+            background: url('cactus.png') no-repeat center center;
+            background-size: contain;
+            z-index: 4;
+            filter: drop-shadow(0 4px 6px rgba(0,0,0,0.3));
+        }
+
+        #cactus1 {
+            left: 900px;
+        }
+
+        #cactus2 {
+            left: 960px; 
+            display: none;
+        }
+
+        /* Панель счета */
+        .score-panel {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            background: rgba(15, 23, 42, 0.75);
+            padding: 8px 16px;
+            border-radius: 10px;
+            text-align: right;
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            z-index: 10;
+        }
+
+        .score-panel div {
+            font-size: 11px;
+            font-weight: 600;
+            color: #94a3b8;
+            transition: transform 0.15s ease, color 0.15s ease;
+        }
+
+        .score-panel #currentScore {
+            font-size: 18px;
+            color: #fde047;
+            margin-top: 1px;
+        }
+
+        .score-bump {
+            transform: scale(1.2);
+            color: #facc15 !important;
+        }
+
+        /* Модальное окно */
+        #messageScreen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(15, 23, 42, 0.85);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 20px;
+            z-index: 20;
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
+        }
+
+        .modal-content {
+            background: rgba(30, 41, 59, 0.9);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 20px 30px;
+            border-radius: 16px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.5);
+            max-width: 320px;
+            width: 90%;
+        }
+
+        #messageScreen h2 {
+            font-size: 22px;
+            font-weight: 700;
+            margin-bottom: 6px;
+            background: linear-gradient(to right, #fde047, #f97316);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        
+        #messageScreen p {
+            font-size: 13px;
+            color: #cbd5e1;
+            line-height: 1.4;
+        }
+
+        .tap-pulse {
+            display: inline-block;
+            margin-top: 12px;
+            padding: 8px 16px;
+            background: linear-gradient(135deg, #6366f1, #a855f7);
+            color: #ffffff;
+            font-weight: 600;
+            font-size: 13px;
+            border-radius: 20px;
+            box-shadow: 0 4px 15px rgba(99, 102, 241, 0.4);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(99, 102, 241, 0.7); }
+            70% { transform: scale(1.05); box-shadow: 0 0 0 8px rgba(99, 102, 241, 0); }
+            100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(99, 102, 241, 0); }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="game-wrapper">
+        <div class="game-container" id="gameContainer">
+            <div class="score-panel">
+                <div id="highScoreText">РЕКОРД: 0</div>
+                <div id="currentScore">0</div>
+            </div>
+
+            <div id="player"></div>
+            <div id="cactus1" class="cactus"></div>
+            <div id="cactus2" class="cactus"></div>
+
+            <div id="messageScreen">
+                <div class="modal-content">
+                    <h2 id="messageText">Katune Runner</h2>
+                    <p id="subMessageText">Тапните в любое место, чтобы начать</p>
+                    <div class="tap-pulse">Старт</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Фоновая музыка с зацикливанием -->
+    <audio id="bgMusic" src="81cebf7e45fdef7.mp3" loop preload="auto"></audio>
+
+    <script>
+        const gameContainer = document.getElementById('gameContainer');
+        const player = document.getElementById('player');
+        const cactus1 = document.getElementById('cactus1');
+        const cactus2 = document.getElementById('cactus2');
+        const currentScoreElem = document.getElementById('currentScore');
+        const highScoreTextElem = document.getElementById('highScoreText');
+        const messageScreen = document.getElementById('messageScreen');
+        const messageText = document.getElementById('messageText');
+        const subMessageText = document.getElementById('subMessageText');
+        const bgMusic = document.getElementById('bgMusic');
+
+        function resizeGame() {
+            const scaleX = window.innerWidth / 800;
+            const scaleY = window.innerHeight / 400;
+            const scale = Math.min(scaleX, scaleY);
+            gameContainer.style.transform = `scale(${scale})`;
+        }
+        window.addEventListener('resize', resizeGame);
+        resizeGame();
+
+        let isGameRunning = false;
+        let score = 0;
+        
+        let highScore = localStorage.getItem('katune_highScore') || 0;
+        highScoreTextElem.innerText = `РЕКОРД: ${highScore}`;
+
+        let c1Left = 900;
+        let c2Left = 960;
+        let activeCactusCount = 1; 
+        let gameSpeed = 6.5;
+
+        let gameInterval;
+        let scoreInterval;
+        let animationInterval;
+
+        let isJumping = false;
+        let playerY = 30; 
+        let jumpVelocity = 0;
+        
+        // Немного увеличили силу прыжка (до 14.5), чтобы он стал чуть выше
+        const gravity = 0.8;      
+        const jumpForce = 14.5;     
+
+        let currentStep = 1;
+
+        function updatePhysics() {
+            if (isJumping) {
+                playerY += jumpVelocity;
+                jumpVelocity -= gravity; 
+
+                if (playerY <= 30) {
+                    playerY = 30;
+                    isJumping = false;
+                    jumpVelocity = 0;
+                }
+                player.style.bottom = `${playerY}px`;
+            }
+        }
+
+        function jump() {
+            if (!isJumping && isGameRunning) {
+                isJumping = true;
+                jumpVelocity = jumpForce;
+                player.style.backgroundImage = "url('dino_1.png')";
+            }
+        }
+
+        function animateWalking() {
+            if (!isJumping && isGameRunning) {
+                currentStep = currentStep === 1 ? 2 : 1;
+                player.style.backgroundImage = `url('dino_${currentStep}.png')`;
+            }
+        }
+
+        function triggerScoreAnimation() {
+            currentScoreElem.classList.add('score-bump');
+            setTimeout(() => {
+                currentScoreElem.classList.remove('score-bump');
+            }, 120);
+        }
+
+        function initGame() {
+            if (isGameRunning) return;
+
+            bgMusic.currentTime = 0;
+            bgMusic.play().catch(e => console.log("Автозапуск аудио заблокирован браузером:", e));
+
+            messageScreen.style.display = 'none';
+            isGameRunning = true;
+            score = 0;
+            gameSpeed = 6.5;
+            
+            c1Left = 900;
+            c2Left = 960;
+            activeCactusCount = 1;
+            cactus2.style.display = 'none';
+
+            playerY = 30;
+            player.style.bottom = '30px';
+            currentScoreElem.innerText = `0`;
+
+            gameInterval = setInterval(() => {
+                if (!isGameRunning) return;
+
+                c1Left -= gameSpeed;
+                if (activeCactusCount === 2) {
+                    c2Left -= gameSpeed;
+                }
+
+                if (c1Left < -100 && (activeCactusCount === 1 || c2Left < -100)) {
+                    let randomGap = Math.random() * 300 + 350;
+                    
+                    if (Math.random() < 0.5) {
+                        activeCactusCount = 1;
+                        c1Left = 800 + randomGap;
+                        cactus2.style.display = 'none';
+                    } else {
+                        activeCactusCount = 2;
+                        c1Left = 800 + randomGap;
+                        c2Left = c1Left + 60; 
+                        cactus2.style.display = 'block';
+                    }
+                    gameSpeed += 0.1;
+                }
+
+                cactus1.style.left = `${c1Left}px`;
+                if (activeCactusCount === 2) {
+                    cactus2.style.left = `${c2Left}px`;
+                }
+
+                updatePhysics();
+
+                let hit1 = (c1Left > 35 && c1Left < 110 && playerY < 110);
+                let hit2 = (activeCactusCount === 2 && c2Left > 35 && c2Left < 110 && playerY < 110);
+
+                if (hit1 || hit2) {
+                    gameOver();
+                }
+            }, 1000 / 60);
+
+            scoreInterval = setInterval(() => {
+                if (isGameRunning) {
+                    score++;
+                    currentScoreElem.innerText = score;
+                    triggerScoreAnimation();
+                }
+            }, 100);
+
+            animationInterval = setInterval(animateWalking, 130);
+        }
+
+        function gameOver() {
+            isGameRunning = false;
+            clearInterval(gameInterval);
+            clearInterval(scoreInterval);
+            clearInterval(animationInterval);
+
+            bgMusic.pause();
+            bgMusic.currentTime = 0;
+
+            if (score > highScore) {
+                highScore = score;
+                localStorage.setItem('katune_highScore', highScore);
+                highScoreTextElem.innerText = `РЕКОРД: ${highScore}`;
+                highScoreTextElem.classList.add('score-bump');
+                setTimeout(() => highScoreTextElem.classList.remove('score-bump'), 200);
+            }
+
+            messageText.innerText = `Игра окончена`;
+            subMessageText.innerText = `Счет: ${score}\nТапните, чтобы сыграть снова`;
+            messageScreen.style.display = 'flex';
+            
+            player.style.backgroundImage = "url('dino_1.png')";
+        }
+
+        gameContainer.addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            if (!isGameRunning) {
+                initGame();
+            } else {
+                jump();
+            }
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if (e.code === 'Space' || e.code === 'ArrowUp') {
+                e.preventDefault();
+                if (!isGameRunning) {
+                    initGame();
+                } else {
+                    jump();
+                }
+            }
+        });
+    </script>
+</body>
+</html>
